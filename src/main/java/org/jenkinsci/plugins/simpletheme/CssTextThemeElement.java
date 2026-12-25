@@ -1,16 +1,23 @@
 package org.jenkinsci.plugins.simpletheme;
 
 import hudson.Extension;
+import hudson.Util;
 import hudson.model.Descriptor;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.MessageFormat;
+import java.util.HexFormat;
 import java.util.Set;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
+import org.kohsuke.stapler.Stapler;
+import org.kohsuke.stapler.StaplerRequest2;
 
 public class CssTextThemeElement extends ThemeElement {
 
-    private static final String CSS_HTML = "<style type=\"text/css\">\n{0}\n</style>";
+    private static final String CSS_HTML = "<link type=\"text/css\" rel=\"stylesheet\" href=\"{0}\"/>";
 
     private String text;
 
@@ -30,9 +37,29 @@ public class CssTextThemeElement extends ThemeElement {
 
     @Override
     public void collectHeaderFragment(Set<String> fragments, boolean injectCss) {
-        // This is not escaped at all, but not a security issue: If you can use this plugin
-        // to inject CSS, you can also use it to inject extra JavaScript...
-        fragments.add(MessageFormat.format(CSS_HTML, getText()));
+        if (!injectCss) {
+            return;
+        }
+        String css = getText();
+        if (css == null || css.isBlank()) {
+            return;
+        }
+        fragments.add(MessageFormat.format(CSS_HTML, buildStylesheetUrl(css)));
+    }
+
+    static String buildStylesheetUrl(String css) {
+        StaplerRequest2 request = Stapler.getCurrentRequest2();
+        String contextPath = request != null ? Util.escape(request.getContextPath()) : "";
+        return contextPath + "/" + CssTextThemeAction.URL_NAME + "/" + contentHash(css) + ".css";
+    }
+
+    static String contentHash(String css) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(css.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm not available", e);
+        }
     }
 
     @Extension
