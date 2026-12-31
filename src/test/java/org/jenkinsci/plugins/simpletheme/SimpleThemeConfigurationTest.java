@@ -53,7 +53,8 @@ class SimpleThemeConfigurationTest {
 
         HtmlPage page = j.createWebClient().goTo("");
         assertElementPresentByXPath(page, "//link[@href='SOMECSSFILE.css']");
-        assertElementPresentByXPath(page, "//style[contains(text(),'SOMECSS')]");
+        assertElementPresentByXPath(
+                page, "//link[@type='text/css' and @rel='stylesheet' and contains(@href,'simple-theme-css/')]");
         assertElementPresentByXPath(page, "//script[contains(@src,'SOMEJS.js')]");
 
         assertElementPresentByXPath(page, "//script[contains(@src,'simple-theme.js')]");
